@@ -1,0 +1,43 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
+
+
+class Settings(BaseSettings):
+    """Application settings, loaded from environment variables or the .env file."""
+
+    app_name: str = "VectorVerse AI"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+    frontend_origin: str = "http://localhost:5173"
+
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+    postgres_user: str = "vectorverse"
+    postgres_password: str = ""
+    postgres_db: str = "vectorverse_db"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    @property
+    def database_url(self) -> URL:
+        """SQLAlchemy URL using the psycopg (v3) driver."""
+        return URL.create(
+            drivername="postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password,
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Create the Settings object once and reuse it."""
+    return Settings()
