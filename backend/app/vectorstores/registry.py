@@ -10,6 +10,7 @@ from app.vectorstores.base import (
     VectorStoreProvider,
 )
 from app.vectorstores.faiss_store import FaissProvider
+from app.vectorstores.qdrant_store import QdrantProvider
 
 # "integrated" flips to True in the phase that builds the adapter.
 PROVIDER_CATALOG: list[dict[str, Any]] = [
@@ -20,7 +21,7 @@ PROVIDER_CATALOG: list[dict[str, Any]] = [
      "integrated": False, "optional": False, "phase": 8,
      "summary": "Local vector database with collections and metadata filtering."},
     {"provider": "qdrant", "label": "Qdrant", "kind": "Vector database",
-     "integrated": False, "optional": False, "phase": 9,
+     "integrated": True, "optional": False, "phase": 9,
      "summary": "Vector database with payload filtering and collection management."},
     {"provider": "pinecone", "label": "Pinecone", "kind": "Hosted vector database",
      "integrated": False, "optional": True, "phase": 10,
@@ -43,6 +44,14 @@ def get_provider(name: str) -> VectorStoreProvider:
         if name not in _providers:
             if name == "faiss":
                 _providers[name] = FaissProvider(get_settings().faiss_dir)
+            elif name == "qdrant":
+                settings = get_settings()
+                _providers[name] = QdrantProvider(
+                    meta_dir=settings.qdrant_meta_dir,
+                    path=settings.qdrant_dir,
+                    url=settings.qdrant_url,
+                    api_key=settings.qdrant_api_key,
+                )
         return _providers[name]
 
 

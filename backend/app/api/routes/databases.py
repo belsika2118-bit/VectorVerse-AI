@@ -164,14 +164,16 @@ def search_index(
     info = index.info()
     batch = _embed([body.query], info["model_id"])
     try:
-        result = index.search(batch.vectors[0], body.k, body.search_params)
+        result = index.search(
+            batch.vectors[0], body.k, body.search_params, where=body.where or None
+        )
     except VectorStoreError as exc:
         raise http_error(exc) from exc
 
     log_experiment(
         db, module="database_explorer", name=f"Search {provider} index",
         parameters={"index": name, "query": body.query, "k": body.k,
-                    "search_params": result.params_used},
+                    "search_params": result.params_used, "where": body.where},
         result={"hits": len(result.hits), "metric": result.metric},
         duration_ms=result.latency_ms,
     )

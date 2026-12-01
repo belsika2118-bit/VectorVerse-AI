@@ -366,8 +366,16 @@ class FaissIndex(VectorIndex):
             return new_ids
 
     def search(
-        self, vector: np.ndarray, k: int, search_params: Optional[dict[str, int]] = None
+        self,
+        vector: np.ndarray,
+        k: int,
+        search_params: Optional[dict[str, int]] = None,
+        where: Optional[dict[str, Any]] = None,
     ) -> SearchResult:
+        if where:
+            raise InvalidRequestError(
+                "FAISS cannot filter by metadata. Filtering needs a vector database such as Qdrant."
+            )
         with self._lock:
             index_type = self._meta["index_type"]
             metric = self._meta["metric"]

@@ -1,12 +1,12 @@
   {
-    title: "Metadata filtering",
-    body: "A vector database can limit a search to records whose metadata matches, for example tag = animals. ChromaDB applies the filter together with the vector search. FAISS cannot filter at all, so filtering would have to happen in your own code after the search, which can leave you with fewer than K results.",
+    title: "Payloads",
+    body: "A Qdrant point is an id, a vector and a payload: any JSON stored with the vector. VectorVerse keeps your text and metadata in the payload and filters on it during the vector search.",
   },
   {
-    title: "Collections",
-    body: "ChromaDB groups records into named collections. A VectorVerse index is one collection: it remembers its embedding model, its metric and its HNSW settings. A collection's distance metric cannot be changed after creation.",
+    title: "Local mode vs a Qdrant server",
+    body: "Qdrant's Python client can run entirely inside your backend, saved to disk, but there it scans every vector exactly. A Qdrant server builds real HNSW graphs. VectorVerse shows which mode you are in, because the two behave differently.",
   },
   {
-    title: "Library vs database, in practice",
-    body: "With FAISS, VectorVerse had to store texts, save files and rebuild the index on every delete. With ChromaDB those jobs belong to the database. Compare the two providers on the same sentences and notice what you no longer have to build yourself.",
+    title: "Why HNSW may not show on small data",
+    body: "A Qdrant server builds its HNSW graph only after a collection is large enough. Below that threshold it scans exactly, so efSearch changes nothing. Approximate indexes matter when the data is large.",
   },

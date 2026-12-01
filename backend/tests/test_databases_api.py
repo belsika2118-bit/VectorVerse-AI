@@ -31,10 +31,17 @@ class FakeModel:
 
 
 @pytest.fixture(autouse=True)
-def isolated(monkeypatch, tmp_path):
+def isolated(monkeypatch, tmp_path, isolated_providers):
     monkeypatch.setattr("app.services.embedding_service.get_model", lambda model_id: FakeModel())
     monkeypatch.setattr("app.api.routes.databases.log_experiment", lambda *a, **k: None)
-    monkeypatch.setattr(registry, "_providers", {"faiss": FaissProvider(tmp_path)})
+    monkeypatch.setattr(
+        registry,
+        "_providers",
+        {
+            "faiss": FaissProvider(tmp_path / "faiss"),
+            "qdrant": isolated_providers["qdrant"],
+        },
+    )
 
 
 def create(name="animals", **extra):
@@ -53,7 +60,9 @@ def test_providers_are_honest_about_integration():
     by_id = {p["provider"]: p for p in body}
     assert by_id["faiss"]["integrated"] is True
     assert by_id["faiss"]["capabilities"]["metadata_filtering"] is False
-    assert all(by_id[p]["integrated"] is False for p in ("chroma", "qdrant", "pinecone"))
+    assert by_id["qdrant"]["integrated"] is True
+    assert by_id["qdrant"]["capabilities"]["metadata_filtering"] is True
+    assert all(by_id[p]["integrated"] is False for p in ("chroma", "pinecone"))
     assert by_id["pinecone"]["optional"] is True
 
 

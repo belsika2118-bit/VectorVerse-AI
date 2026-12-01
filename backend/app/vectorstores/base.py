@@ -1,8 +1,8 @@
 """Common interface for vector stores.
 
-Every provider (FAISS now; Chroma, Qdrant, Pinecone later) implements these
-classes. Differences between databases are NOT hidden: each provider reports
-its own capabilities, and unsupported combinations raise clear errors.
+Every provider implements these classes. Differences between databases are
+NOT hidden: each provider reports its own capabilities, and unsupported
+combinations raise clear errors.
 """
 
 from abc import ABC, abstractmethod
@@ -87,7 +87,11 @@ class VectorIndex(ABC):
 
     @abstractmethod
     def search(
-        self, vector: np.ndarray, k: int, search_params: Optional[dict[str, int]] = None
+        self,
+        vector: np.ndarray,
+        k: int,
+        search_params: Optional[dict[str, int]] = None,
+        where: Optional[dict[str, Any]] = None,
     ) -> SearchResult: ...
 
     @abstractmethod

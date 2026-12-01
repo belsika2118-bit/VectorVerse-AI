@@ -27,6 +27,8 @@ class Settings(BaseSettings):
 
     # Local data (vector indexes, later uploads). Relative paths start at backend/.
     storage_dir: str = "storage"
+    qdrant_url: str = ""
+    qdrant_api_key: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -52,6 +54,20 @@ class Settings(BaseSettings):
         if not base.is_absolute():
             base = BACKEND_DIR / base
         return base / "faiss"
+
+    @property
+    def qdrant_dir(self) -> Path:
+        base = Path(self.storage_dir)
+        if not base.is_absolute():
+            base = BACKEND_DIR / base
+        return base / "qdrant"
+
+    @property
+    def qdrant_meta_dir(self) -> Path:
+        base = Path(self.storage_dir)
+        if not base.is_absolute():
+            base = BACKEND_DIR / base
+        return base / "qdrant-meta"
 
 
 @lru_cache

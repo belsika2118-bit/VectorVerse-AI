@@ -1,1 +1,1 @@
-  const [filterTag, setFilterTag] = useState("");
+{info.metric === "cosine" && (provider === "faiss" || provider === "qdrant") && (

@@ -85,6 +85,17 @@ class SearchRequest(BaseModel):
     query: RecordText
     k: int = Field(default=5, ge=1, le=50)
     search_params: dict[str, int] = Field(default_factory=dict)
+    where: dict[str, MetaValue] = Field(default_factory=dict)
+
+    @field_validator("where")
+    @classmethod
+    def check_where(cls, value: dict[str, MetaValue]) -> dict[str, MetaValue]:
+        if len(value) > 5:
+            raise ValueError("At most 5 filter fields.")
+        for key in value:
+            if not key or len(key) > 50:
+                raise ValueError("Filter keys must be 1 to 50 characters.")
+        return value
 
 
 class SearchHitOut(BaseModel):
