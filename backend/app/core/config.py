@@ -1,7 +1,11 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
+
+# app/core/config.py -> parents[2] is the "backend" folder.
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -21,6 +25,9 @@ class Settings(BaseSettings):
     # Must be one of the models listed in embedding_service.MODEL_CATALOG.
     embedding_default_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
+    # Local data (vector indexes, later uploads). Relative paths start at backend/.
+    storage_dir: str = "storage"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -38,6 +45,13 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         )
+
+    @property
+    def faiss_dir(self) -> Path:
+        base = Path(self.storage_dir)
+        if not base.is_absolute():
+            base = BACKEND_DIR / base
+        return base / "faiss"
 
 
 @lru_cache

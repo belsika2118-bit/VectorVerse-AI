@@ -1,7 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import embeddings, experiments, health, vectors
+from app.api.routes import (
+    databases,
+    embeddings,
+    experiments,
+    health,
+    indexing,
+    similarity,
+    vectors,
+)
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -26,8 +34,11 @@ app.include_router(health.router, prefix="/api")
 app.include_router(vectors.router, prefix="/api")
 app.include_router(experiments.router, prefix="/api")
 app.include_router(embeddings.router, prefix="/api")
+app.include_router(similarity.router, prefix="/api")
+app.include_router(databases.router, prefix="/api")
+app.include_router(indexing.router, prefix="/api")
 
 
 @app.get("/", include_in_schema=False)
 def root() -> dict[str, str]:
-    return {"message": f"{settings.app_name} API is running. See /docs."}   
+    return {"message": f"{settings.app_name} API is running. See /docs."}

@@ -6,6 +6,12 @@ import type {
 } from "../types/embeddings";
 import type { HealthResponse } from "../types/health";
 import type {
+  MetricId,
+  MetricListResponse,
+  NumericSimilarityResponse,
+  SimilaritySearchResponse,
+} from "../types/similarity";
+import type {
   ExperimentSummary,
   VectorOperation,
   VectorOperationResponse,
@@ -75,6 +81,52 @@ export async function compareSentences(
     "/embeddings/compare",
     { texts, model_id: modelId || null },
     { signal, timeout: MODEL_TIMEOUT_MS }
+  );
+  return response.data;
+}
+
+export async function fetchSimilarityMetrics(
+  signal?: AbortSignal
+): Promise<MetricListResponse> {
+  const response = await api.get<MetricListResponse>("/similarity/metrics", { signal });
+  return response.data;
+}
+
+export interface SimilaritySearchParams {
+  query: string;
+  candidates: string[];
+  metric: MetricId;
+  modelId: string;
+  normalize: boolean;
+}
+
+export async function runSimilaritySearch(
+  params: SimilaritySearchParams,
+  signal?: AbortSignal
+): Promise<SimilaritySearchResponse> {
+  const response = await api.post<SimilaritySearchResponse>(
+    "/similarity/search",
+    {
+      query: params.query,
+      candidates: params.candidates,
+      metric: params.metric,
+      model_id: params.modelId || null,
+      normalize: params.normalize,
+    },
+    { signal, timeout: MODEL_TIMEOUT_MS }
+  );
+  return response.data;
+}
+
+export async function runNumericSimilarity(
+  a: number[],
+  b: number[],
+  signal?: AbortSignal
+): Promise<NumericSimilarityResponse> {
+  const response = await api.post<NumericSimilarityResponse>(
+    "/similarity/vectors",
+    { a, b },
+    { signal }
   );
   return response.data;
 }

@@ -10,6 +10,8 @@ export const roadmap: RoadmapStep[] = [
   { phase: 3, name: "Frontend dashboard", done: true },
   { phase: 4, name: "Vector Fundamentals Lab", done: true },
   { phase: 5, name: "Embedding Generation Studio", done: true },
-  { phase: 6, name: "Similarity Search Playground", done: false },
-  { phase: 7, name: "FAISS integration and indexing", done: false },
+  { phase: 6, name: "Similarity Search Playground", done: true },
+  { phase: 7, name: "FAISS integration and indexing", done: true },
+  { phase: 8, name: "ChromaDB integration", done: false },
+  { phase: 9, name: "Qdrant integration", done: false },
 ];
