@@ -1,12 +1,12 @@
   {
-    title: "Payloads",
-    body: "A Qdrant point is an id, a vector and a payload: any JSON stored with the vector. VectorVerse keeps your text and metadata in the payload and filters on it during the vector search.",
+    title: "Hosted vs self-run databases",
+    body: "FAISS and Chroma run inside your backend, Qdrant can run on your machine or a server, and Pinecone runs in the provider's cloud. Hosted services remove operations work and add network latency, an API key to protect, usage limits and cost.",
   },
   {
-    title: "Local mode vs a Qdrant server",
-    body: "Qdrant's Python client can run entirely inside your backend, saved to disk, but there it scans every vector exactly. A Qdrant server builds real HNSW graphs. VectorVerse shows which mode you are in, because the two behave differently.",
+    title: "Eventual consistency",
+    body: "After you write to a distributed database, other readers may not see the change for a moment. Pinecone works this way, so VectorVerse waits briefly after adding or deleting records before it reports the new count.",
   },
   {
-    title: "Why HNSW may not show on small data",
-    body: "A Qdrant server builds its HNSW graph only after a collection is large enough. Below that threshold it scans exactly, so efSearch changes nothing. Approximate indexes matter when the data is large.",
+    title: "Managed indexes",
+    body: "With Pinecone you do not choose Flat, HNSW or IVF, and you cannot tune them. The service decides. That is simpler to run, but you lose the control you had in the Indexing Studio.",
   },

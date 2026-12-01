@@ -1,1 +1,1 @@
-  mode?: "local" | "server";
+  mode?: "local" | "server";export type IndexType = "flat" | "hnsw" | "ivf" | "managed";

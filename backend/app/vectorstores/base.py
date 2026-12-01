@@ -12,8 +12,6 @@ from typing import Any, Optional
 import numpy as np
 
 
-# ---------- errors (each one maps to one HTTP status in api/errors.py) ----------
-
 class VectorStoreError(Exception):
     """Base class for vector store problems."""
 
@@ -24,6 +22,14 @@ class ProviderNotFoundError(VectorStoreError):
 
 class ProviderNotIntegratedError(VectorStoreError):
     """The provider exists on the roadmap but is not built yet."""
+
+
+class ProviderNotConfiguredError(VectorStoreError):
+    """The provider needs configuration that is missing."""
+
+
+class RemoteServiceError(VectorStoreError):
+    """A hosted service could not be reached or rejected the request."""
 
 
 class LibraryMissingError(VectorStoreError):
@@ -50,8 +56,6 @@ class ExperimentBusyError(VectorStoreError):
     """Another timing experiment is running."""
 
 
-# ---------- result types ----------
-
 @dataclass
 class SearchHit:
     rank: int
@@ -67,11 +71,9 @@ class SearchResult:
     metric: str
     higher_is_better: bool
     approximate: bool
-    latency_ms: float  # time spent inside the index search call only
+    latency_ms: float
     params_used: dict[str, int]
 
-
-# ---------- interfaces ----------
 
 class VectorIndex(ABC):
     """One searchable collection of vectors."""
@@ -82,8 +84,7 @@ class VectorIndex(ABC):
     @abstractmethod
     def add(
         self, texts: list[str], vectors: np.ndarray, metadatas: list[dict[str, Any]]
-    ) -> list[str]:
-        """Add records and return their new record ids."""
+    ) -> list[str]: ...
 
     @abstractmethod
     def search(
@@ -95,8 +96,7 @@ class VectorIndex(ABC):
     ) -> SearchResult: ...
 
     @abstractmethod
-    def delete(self, record_ids: list[str]) -> tuple[int, list[str]]:
-        """Return (number deleted, ids that were not found)."""
+    def delete(self, record_ids: list[str]) -> tuple[int, list[str]]: ...
 
     @abstractmethod
     def list_records(self, offset: int, limit: int) -> tuple[int, list[dict[str, Any]]]: ...

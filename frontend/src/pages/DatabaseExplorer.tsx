@@ -4,7 +4,9 @@
                       ? `Available${p.version ? ` v${p.version}` : ""}`
                       : p.status === "unreachable"
                         ? "Unreachable"
-                        : "Not installed"
+                        : p.status === "not_configured"
+                          ? "Not configured"
+                          : "Not installed"
                   }
-                  tone={p.status === "available" ? "ok" : "bad"}
+                  tone={p.status === "available" ? "ok" : p.status === "not_configured" ? "pending" : "bad"}
                 />

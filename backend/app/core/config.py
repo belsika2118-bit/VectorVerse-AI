@@ -4,12 +4,11 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
-# app/core/config.py -> parents[2] is the "backend" folder.
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Application settings, loaded from environment variables or the .env file."""
+    """Application settings, loaded from environment variables or backend/.env."""
 
     app_name: str = "VectorVerse AI"
     app_version: str = "0.1.0"
@@ -22,23 +21,24 @@ class Settings(BaseSettings):
     postgres_password: str = ""
     postgres_db: str = "vectorverse_db"
 
-    # Must be one of the models listed in embedding_service.MODEL_CATALOG.
     embedding_default_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-
-    # Local data (vector indexes, later uploads). Relative paths start at backend/.
     storage_dir: str = "storage"
+
     qdrant_url: str = ""
     qdrant_api_key: str = ""
 
+    pinecone_api_key: str = ""
+    pinecone_cloud: str = "aws"
+    pinecone_region: str = "us-east-1"
+
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
     @property
     def database_url(self) -> URL:
-        """SQLAlchemy URL using the psycopg (v3) driver."""
         return URL.create(
             drivername="postgresql+psycopg",
             username=self.postgres_user,
@@ -48,29 +48,33 @@ class Settings(BaseSettings):
             database=self.postgres_db,
         )
 
-    @property
-    def faiss_dir(self) -> Path:
+    def _storage_path(self, name: str) -> Path:
         base = Path(self.storage_dir)
         if not base.is_absolute():
             base = BACKEND_DIR / base
-        return base / "faiss"
+        return base / name
+
+    @property
+    def faiss_dir(self) -> Path:
+        return self._storage_path("faiss")
+
+    @property
+    def chroma_dir(self) -> Path:
+        return self._storage_path("chroma")
 
     @property
     def qdrant_dir(self) -> Path:
-        base = Path(self.storage_dir)
-        if not base.is_absolute():
-            base = BACKEND_DIR / base
-        return base / "qdrant"
+        return self._storage_path("qdrant")
 
     @property
     def qdrant_meta_dir(self) -> Path:
-        base = Path(self.storage_dir)
-        if not base.is_absolute():
-            base = BACKEND_DIR / base
-        return base / "qdrant-meta"
+        return self._storage_path("qdrant-meta")
+
+    @property
+    def pinecone_meta_dir(self) -> Path:
+        return self._storage_path("pinecone-meta")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """Create the Settings object once and reuse it."""
     return Settings()

@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.schemas.similarity import MetricId
 
 NAME_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,49}$"
-IndexType = Literal["flat", "hnsw", "ivf"]
+IndexType = Literal["flat", "hnsw", "ivf", "managed"]
 MetaValue = Union[str, int, float, bool]
 RecordText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 

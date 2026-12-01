@@ -7,8 +7,10 @@ from app.vectorstores.base import (
     IndexNotReadyError,
     InvalidRequestError,
     LibraryMissingError,
+    ProviderNotConfiguredError,
     ProviderNotFoundError,
     ProviderNotIntegratedError,
+    RemoteServiceError,
     VectorStoreError,
 )
 
@@ -19,13 +21,15 @@ _STATUS_CODES: list[tuple[type[VectorStoreError], int]] = [
     (IndexNotReadyError, 409),
     (ExperimentBusyError, 409),
     (ProviderNotIntegratedError, 501),
+    (ProviderNotConfiguredError, 503),
     (LibraryMissingError, 503),
+    (RemoteServiceError, 502),
     (InvalidRequestError, 400),
 ]
 
 
 def http_error(exc: VectorStoreError) -> HTTPException:
-    """Turn a vector store error into a safe HTTP error."""
+    """Turn a vector store problem into a safe HTTP error."""
     for error_type, status_code in _STATUS_CODES:
         if isinstance(exc, error_type):
             return HTTPException(status_code=status_code, detail=str(exc))

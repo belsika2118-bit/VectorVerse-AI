@@ -1,1 +1,1 @@
-  { phase: 10, name: "Pinecone integration (optional)", done: false },
+  { phase: 11, name: "Documents and PostgreSQL metadata", done: false },
