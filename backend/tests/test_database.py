@@ -1,5 +1,4 @@
 from sqlalchemy import inspect
-
 import app.models  # noqa: F401  (registers all tables on Base.metadata)
 from app.database.base import Base
 from app.database.session import check_database_connection, engine

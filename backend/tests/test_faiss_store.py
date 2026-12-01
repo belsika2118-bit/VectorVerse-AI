@@ -1,6 +1,6 @@
+import os
 import numpy as np
 import pytest
-
 pytest.importorskip("faiss")
 
 from app.vectorstores import faiss_store as fs  # noqa: E402
