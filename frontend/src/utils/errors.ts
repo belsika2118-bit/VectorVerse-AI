@@ -1,26 +1,22 @@
 import axios from "axios";
 
-export function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const data: unknown = error.response?.data;
-    if (typeof data === "object" && data !== null && "detail" in data) {
-      const detail = data.detail;
-      if (typeof detail === "string") return detail;
-      if (Array.isArray(detail)) {
-        const messages = detail
-          .map((item) => {
-            if (typeof item === "object" && item !== null && "msg" in item) {
-              return typeof item.msg === "string" ? item.msg : null;
-            }
-            return null;
-          })
-          .filter((message): message is string => message !== null);
-        if (messages.length > 0) return messages.join("; ");
-      }
+/** Convert any error into a short message safe to show the user. */
+export function getErrorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    if (err.code === "ECONNABORTED") {
+      return "The request timed out. The first run of a model downloads it, so try again in a moment.";
     }
-    return error.message || "The request failed.";
+    if (!err.response) {
+      return "Cannot reach the backend. Is Uvicorn running on port 8000?";
+    }
+    const detail = err.response.data?.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail
+        .map((item: { msg?: string }) => item.msg ?? "Invalid input")
+        .join("; ");
+    }
+    return "The backend returned an error.";
   }
-
-  if (error instanceof Error) return error.message;
-  return "An unexpected error occurred.";
+  return "Something went wrong.";
 }

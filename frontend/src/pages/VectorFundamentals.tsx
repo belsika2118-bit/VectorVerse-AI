@@ -274,4 +274,4 @@ export default function VectorFundamentals() {
       </Card>
     </div>
   );
-}
+} 

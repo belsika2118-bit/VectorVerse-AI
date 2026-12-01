@@ -34,7 +34,7 @@ export const navItems: NavItem[] = [
     description: "Structured lessons from beginner to advanced, with exercises." },
   { label: "Vector Fundamentals", path: "/vectors", icon: Binary, ready: true, phase: 4,
     description: "Experiment with vector math: magnitude, dot product, normalization." },
-  { label: "Embedding Studio", path: "/embeddings", icon: Calculator, ready: false, phase: 5,
+  { label: "Embedding Studio", path: "/embeddings", icon: Calculator, ready: true, phase: 5,
     description: "Turn sentences into real embeddings and inspect them." },
   { label: "Similarity Playground", path: "/similarity", icon: GitCompareArrows, ready: false, phase: 6,
     description: "Compare cosine, Euclidean, dot product and Manhattan metrics." },

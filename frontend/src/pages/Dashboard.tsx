@@ -10,18 +10,9 @@ import Card from "../components/common/Card";
 import EmptyState from "../components/common/EmptyState";
 import StatCard from "../components/common/StatCard";
 import StatusPill from "../components/common/StatusPill";
+import { roadmap } from "../config/roadmap";
 import { useExperimentSummary } from "../hooks/useExperimentSummary";
 import type { HealthState } from "../hooks/useHealth";
-
-// Honest roadmap: reflects what is actually built in this project.
-const roadmap = [
-  { phase: 1, name: "Project foundation", done: true },
-  { phase: 2, name: "PostgreSQL and migrations", done: true },
-  { phase: 3, name: "Frontend dashboard", done: true },
-  { phase: 4, name: "Vector Fundamentals Lab", done: true },
-  { phase: 5, name: "Embedding Generation Studio", done: false },
-  { phase: 6, name: "Similarity Search Playground", done: false },
-];
 
 export default function Dashboard() {
   const { status, health, errorMessage } = useOutletContext<HealthState>();
@@ -114,8 +105,8 @@ export default function Dashboard() {
         <Card
           title="Recent experiments"
           action={
-            <Link to="/vectors" className="text-sm font-medium text-cyan-700 hover:underline">
-              Open Vector Lab
+            <Link to="/embeddings" className="text-sm font-medium text-cyan-700 hover:underline">
+              Open Embedding Studio
             </Link>
           }
         >
@@ -124,7 +115,7 @@ export default function Dashboard() {
             <p role="alert" className="text-sm text-red-700">{experiments.error}</p>
           )}
           {!experiments.loading && !experiments.error && experiments.summary?.recent.length === 0 && (
-            <EmptyState message="No experiments yet. Try the Vector Fundamentals lab." />
+            <EmptyState message="No experiments yet. Try the Vector Lab or the Embedding Studio." />
           )}
           {experiments.summary && experiments.summary.recent.length > 0 && (
             <ul className="space-y-2 text-sm">

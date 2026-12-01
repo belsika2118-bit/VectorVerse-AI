@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     postgres_password: str = ""
     postgres_db: str = "vectorverse_db"
 
+    # Must be one of the models listed in embedding_service.MODEL_CATALOG.
+    embedding_default_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
