@@ -102,6 +102,9 @@ def test_index_search_and_delete_lifecycle():
     hits = r.json()["hits"]
     assert hits[0]["text"].startswith("Cats are small") and hits[0]["orphan"] is False
     assert hits[0]["document_title"] == "pets" and hits[0]["chunk_index"] == 0
+    assert [
+        hits[0]["text"][start:end].lower() for start, end in hits[0]["highlights"]
+    ] == ["cats", "small", "carnivorous", "mammals", "often", "kept", "pets"]
 
     r = client.delete(f"/api/documents/{doc['id']}")
     assert r.json() == {"deleted_chunks": 2, "vectors_removed": 2, "cleanup_failures": []}

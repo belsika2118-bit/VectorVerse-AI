@@ -55,6 +55,11 @@ class ChunkListResponse(BaseModel):
     items: list[ChunkOut]
 
 
+class ChunkContextResponse(BaseModel):
+    focus_chunk_id: int
+    items: list[ChunkOut]
+
+
 class ChunkPreviewRequest(ChunkSettings):
     text: Annotated[str, StringConstraints(min_length=1, max_length=30000)]
 
@@ -114,6 +119,7 @@ class DocSearchHit(BaseModel):
     chunk_index: Optional[int] = None
     char_start: Optional[int] = None
     char_end: Optional[int] = None
+    highlights: list[tuple[int, int]] = Field(default_factory=list)
     orphan: bool
     vector_record_id: str
 

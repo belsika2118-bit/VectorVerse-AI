@@ -1,2 +1,2 @@
-  { label: "Document Library", path: "/documents", icon: FileText, ready: true, phase: 11,
-    description: "Upload documents, split them into chunks and link them to vector indexes." },
+  { label: "Semantic Search", path: "/semantic-search", icon: Search, ready: true, phase: 12,
+    description: "Search your documents by meaning and see the exact chunk, with highlights." },

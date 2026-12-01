@@ -12,6 +12,7 @@ from app.database.session import get_db
 from app.models.document import Chunk, ChunkEmbedding, Document
 from app.schemas.documents import (
     ChunkListResponse,
+    ChunkContextResponse,
     ChunkOut,
     ChunkPreviewItem,
     ChunkPreviewRequest,
@@ -37,6 +38,7 @@ from app.services.document_parser import (
 )
 from app.services.document_service import forget_index_links, links_for_document, remove_vectors
 from app.services.experiment_service import log_experiment
+from app.services.highlight import find_highlights
 from app.vectorstores.base import VectorStoreError
 from app.vectorstores.registry import get_provider
 
@@ -231,6 +233,42 @@ def list_chunks(
     )
 
 
+@router.get("/chunks/{chunk_id}/context", response_model=ChunkContextResponse)
+def chunk_context(
+    chunk_id: int,
+    before: int = Query(1, ge=0, le=50),
+    after: int = Query(1, ge=0, le=50),
+    db: Session = Depends(get_db),
+):
+    focus = db.get(Chunk, chunk_id)
+    if focus is None:
+        raise HTTPException(status_code=404, detail="Chunk not found.")
+
+    rows = db.scalars(
+        select(Chunk)
+        .where(
+            Chunk.document_id == focus.document_id,
+            Chunk.chunk_index >= max(0, focus.chunk_index - before),
+            Chunk.chunk_index <= focus.chunk_index + after,
+        )
+        .order_by(Chunk.chunk_index)
+    )
+    return ChunkContextResponse(
+        focus_chunk_id=focus.id,
+        items=[
+            ChunkOut(
+                id=chunk.id,
+                chunk_index=chunk.chunk_index,
+                text=chunk.text,
+                char_start=chunk.char_start,
+                char_end=chunk.char_end,
+                word_count=chunk.word_count,
+            )
+            for chunk in rows
+        ],
+    )
+
+
 # ---------- indexing into vector stores ----------
 
 @router.post("/{document_id}/index", response_model=IndexDocumentResponse)
@@ -388,11 +426,13 @@ def search_documents(body: DocSearchRequest, db: Session = Depends(get_db)):
         if chunk is None:  # orphan: the vector exists, its PostgreSQL row does not
             hits.append(DocSearchHit(
                 rank=hit.rank, score=hit.score, text=hit.text, orphan=True,
+                highlights=find_highlights(hit.text, body.query),
                 vector_record_id=hit.record_id,
             ))
         else:
             hits.append(DocSearchHit(
                 rank=hit.rank, score=hit.score, text=chunk.text, orphan=False,
+                highlights=find_highlights(chunk.text, body.query),
                 document_id=chunk.document_id, document_title=chunk.document.title,
                 chunk_id=chunk.id, chunk_index=chunk.chunk_index,
                 char_start=chunk.char_start, char_end=chunk.char_end,
