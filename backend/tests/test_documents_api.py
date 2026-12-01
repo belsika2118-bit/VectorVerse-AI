@@ -148,3 +148,43 @@ def test_indexing_into_a_missing_index_is_a_404():
     doc = upload()
     r = client.post(f"/api/documents/{doc['id']}/index", json={"provider": "faiss", "index_name": "nope"})
     assert r.status_code == 404
+
+
+def test_rag_retrieve_only_then_answer_with_a_fake_llm(monkeypatch):
+    from app.services import llm_service
+
+    monkeypatch.setattr("app.api.routes.rag.log_experiment", lambda *a, **k: None)
+    make_index()
+    doc = upload(title="pets")
+    target = {"provider": "faiss", "index_name": "docs"}
+    client.post(f"/api/documents/{doc['id']}/index", json=target)
+    ask = {**target, "question": "What are cats?", "k": 2}
+
+    monkeypatch.setattr(llm_service, "is_configured", lambda: False)
+    r = client.post("/api/rag/answer", json=ask).json()
+    assert r["mode"] == "retrieve_only" and r["answer"] is None
+    assert r["sources"][0]["n"] == 1 and r["sources"][0]["document_title"] == "pets"
+    assert '<source id="1"' in r["user_prompt"]
+    assert client.get("/api/rag/status").json()["configured"] is False
+
+    monkeypatch.setattr(llm_service, "is_configured", lambda: True)
+    monkeypatch.setattr(
+        llm_service, "generate",
+        lambda system, user: llm_service.LLMAnswer(
+            "Cats are pets [1] [7].", "fake-model", 10, 5, 1.0
+        ),
+    )
+    r = client.post("/api/rag/answer", json=ask).json()
+    assert r["mode"] == "answer" and r["cited"] == [1] and r["model"] == "fake-model"
+
+    r = client.post("/api/rag/answer", json={**ask, "use_llm": False}).json()
+    assert r["mode"] == "retrieve_only" and r["answer"] is None
+
+
+def test_rag_errors_are_clean():
+    r = client.post("/api/rag/answer", json={
+        "provider": "faiss", "index_name": "nope", "question": "anything here"})
+    assert r.status_code == 404
+    r = client.post("/api/rag/answer", json={
+        "provider": "faiss", "index_name": "docs", "question": "x"})
+    assert r.status_code == 422

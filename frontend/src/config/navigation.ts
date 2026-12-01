@@ -1,2 +1,2 @@
-  { label: "Semantic Search", path: "/semantic-search", icon: Search, ready: true, phase: 12,
-    description: "Search your documents by meaning and see the exact chunk, with highlights." },
+  { label: "Ask Your Documents", path: "/ask", icon: MessageSquareText, ready: true, phase: 13,
+    description: "Ask questions and get answers with citations from your own documents." },

@@ -8,6 +8,7 @@ from app.api.routes import (
     experiments,
     health,
     indexing,
+    rag,
     similarity,
     vectors,
 )
@@ -37,6 +38,7 @@ app.include_router(similarity.router, prefix="/api")
 app.include_router(databases.router, prefix="/api")
 app.include_router(indexing.router, prefix="/api")
 app.include_router(documents.router, prefix="/api")
+app.include_router(rag.router, prefix="/api")
 
 
 @app.get("/", include_in_schema=False)
