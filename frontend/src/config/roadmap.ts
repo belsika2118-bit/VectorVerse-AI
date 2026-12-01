@@ -1,1 +1,1 @@
-  { phase: 11, name: "Documents and PostgreSQL metadata", done: false },
+  { phase: 12, name: "Semantic Search", done: false },

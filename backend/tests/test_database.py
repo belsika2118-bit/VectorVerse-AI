@@ -11,7 +11,7 @@ def test_database_connection():
 
 def test_all_expected_tables_exist():
     expected = set(Base.metadata.tables.keys())
-    assert len(expected) == 17
+    assert len(expected) == 18
 
     existing = set(inspect(engine).get_table_names())
     missing = expected - existing

@@ -1,5 +1,5 @@
-import os
 import time
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi import Path as PathParam
 from sqlalchemy.orm import Session
@@ -23,6 +23,7 @@ from app.schemas.databases import (
     SearchResponse,
 )
 from app.services import embedding_service as es
+from app.services.document_service import forget_index_links
 from app.services.experiment_service import log_experiment
 from app.vectorstores.base import VectorIndex, VectorStoreError
 from app.vectorstores.registry import describe_providers, get_provider
@@ -73,7 +74,6 @@ def create_index(provider: str, body: CreateIndexRequest, db: Session = Depends(
     except VectorStoreError as exc:
         raise http_error(exc) from exc
 
-    # The dimension comes from the REAL model output, never a hardcoded number.
     probe = _embed(["dimension probe"], body.model_id)
     try:
         index = store.create_index(
@@ -103,11 +103,12 @@ def get_index_info(provider: str, name: str = IndexName):
 
 
 @router.delete("/{provider}/indexes/{name}", status_code=204)
-def delete_index(provider: str, name: str = IndexName):
+def delete_index(provider: str, name: str = IndexName, db: Session = Depends(get_db)):
     try:
         get_provider(provider).delete_index(name)
     except VectorStoreError as exc:
         raise http_error(exc) from exc
+    forget_index_links(db, provider, name)
 
 
 @router.post("/{provider}/indexes/{name}/records", response_model=AddRecordsResponse)
@@ -115,7 +116,7 @@ def add_records(provider: str, body: AddRecordsRequest, name: str = IndexName):
     index = _get_index(provider, name)
     info = index.info()
     texts = [r.text for r in body.records]
-    batch = _embed(texts, info["model_id"])  # always the index's own model
+    batch = _embed(texts, info["model_id"])
 
     start = time.perf_counter()
     try:

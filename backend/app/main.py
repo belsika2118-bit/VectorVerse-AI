@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     databases,
+    documents,
     embeddings,
     experiments,
     health,
@@ -20,7 +21,6 @@ app = FastAPI(
     description="Backend API for VectorVerse AI.",
 )
 
-# CORS: allow ONLY our development frontend to call this API from a browser.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
@@ -29,7 +29,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# All API routes live under /api
 app.include_router(health.router, prefix="/api")
 app.include_router(vectors.router, prefix="/api")
 app.include_router(experiments.router, prefix="/api")
@@ -37,6 +36,7 @@ app.include_router(embeddings.router, prefix="/api")
 app.include_router(similarity.router, prefix="/api")
 app.include_router(databases.router, prefix="/api")
 app.include_router(indexing.router, prefix="/api")
+app.include_router(documents.router, prefix="/api")
 
 
 @app.get("/", include_in_schema=False)

@@ -1,5 +1,5 @@
 from app.models.benchmark import BenchmarkResult, BenchmarkRun
-from app.models.document import Document, DocumentChunk
+from app.models.document import Chunk, ChunkEmbedding, Document
 from app.models.experiment import ActivityLog, Experiment, SearchQuery
 from app.models.learning import Lesson, LessonProgress, Quiz, QuizAttempt
 from app.models.project import SavedProject
@@ -14,9 +14,10 @@ __all__ = [
     "ActivityLog",
     "BenchmarkResult",
     "BenchmarkRun",
+    "Chunk",
+    "ChunkEmbedding",
     "CollectionMetadata",
     "Document",
-    "DocumentChunk",
     "EmbeddingModelConfig",
     "Experiment",
     "Lesson",

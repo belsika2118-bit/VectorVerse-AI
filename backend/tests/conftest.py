@@ -29,3 +29,36 @@ def isolated_providers(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, "_providers", providers)
     yield providers
     providers["qdrant"].close()
+
+
+@pytest.fixture
+def sqlite_db():
+    """Replace the PostgreSQL session with an in-memory SQLite database for one test."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    from app.database.base import Base  # same import as in models/document.py
+    from app.database.session import get_db
+    from app.main import app
+    from app.models.document import Chunk, ChunkEmbedding, Document
+
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(
+        engine, tables=[Document.__table__, Chunk.__table__, ChunkEmbedding.__table__]
+    )
+    Session = sessionmaker(bind=engine, autoflush=False)
+
+    def override():
+        db = Session()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override
+    yield Session
+    app.dependency_overrides.pop(get_db, None)
+    engine.dispose()
