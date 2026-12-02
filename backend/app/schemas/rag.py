@@ -1,45 +1,34 @@
-from typing import Annotated, Literal, Optional
+from typing import Optional
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
-
-class RagRequest(BaseModel):
-    provider: str = Field(min_length=1, max_length=20)
-    index_name: str = Field(min_length=1, max_length=50)
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
-    k: int = Field(default=4, ge=1, le=10)
-    doc_id: Optional[int] = Field(default=None, ge=1)
-    use_llm: bool = True
+from app.schemas.advanced_search import AdvancedSearchRequest
 
 
-class RagStatus(BaseModel):
-    configured: bool
-    model: str
+class RagRequest(AdvancedSearchRequest):
+    """Same retrieval options as Advanced Search; `query` is the question."""
+    max_context_chars: int = Field(default=6000, ge=1000, le=20000)
 
 
 class RagSource(BaseModel):
     n: int
-    document_id: int
+    document_id: Optional[int] = None
     document_title: str
-    chunk_id: int
-    chunk_index: int
-    char_start: int
-    char_end: int
-    score: float
+    chunk_index: Optional[int] = None
     text: str
+    cited: bool
 
 
-class RagAnswerResponse(BaseModel):
+class RagResponse(BaseModel):
     question: str
-    mode: Literal["answer", "retrieve_only"]
-    note: Optional[str] = None
-    answer: Optional[str] = None
-    cited: list[int]
+    answer: Optional[str]
+    no_answer_reason: Optional[str] = None
     sources: list[RagSource]
-    system_prompt: str
-    user_prompt: str
-    model: Optional[str] = None
-    input_tokens: Optional[int] = None
-    output_tokens: Optional[int] = None
+    cited: list[int]
+    invalid_citations: list[int]
+    retrieved: int
+    used_in_prompt: int
+    llm_model: Optional[str] = None
     retrieval_ms: float
-    llm_ms: Optional[float] = None
+    llm_ms: float
+    warnings: list[str]

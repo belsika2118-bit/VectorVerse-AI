@@ -1,32 +1,34 @@
-export interface RagStatus {
-  configured: boolean;
-  model: string;
-}
+import type { AdvancedSearchBody } from "./documents";
+
+export type RagBody = AdvancedSearchBody & { max_context_chars: number };
 
 export interface RagSource {
   n: number;
-  document_id: number;
+  document_id: number | null;
   document_title: string;
-  chunk_id: number;
-  chunk_index: number;
-  char_start: number;
-  char_end: number;
-  score: number;
+  chunk_index: number | null;
   text: string;
+  cited: boolean;
 }
 
-export interface RagAnswer {
+export interface RagResponse {
   question: string;
-  mode: "answer" | "retrieve_only";
-  note: string | null;
   answer: string | null;
-  cited: number[];
+  no_answer_reason: string | null;
   sources: RagSource[];
-  system_prompt: string;
-  user_prompt: string;
-  model: string | null;
-  input_tokens: number | null;
-  output_tokens: number | null;
+  cited: number[];
+  invalid_citations: number[];
+  retrieved: number;
+  used_in_prompt: number;
+  llm_model: string | null;
   retrieval_ms: number;
-  llm_ms: number | null;
+  llm_ms: number;
+  warnings: string[];
+}
+
+export interface LlmStatus {
+  configured: boolean;
+  provider: string;
+  model: string | null;
+  local: boolean;
 }

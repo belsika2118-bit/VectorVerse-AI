@@ -1,24 +1,12 @@
-import type { RagAnswer, RagStatus } from "../types/rag";
+import type { LlmStatus, RagBody, RagResponse } from "../types/rag";
 import { api } from "./api";
 
-const LONG_TIMEOUT_MS = 120_000; // embedding model load + LLM call
+const LONG_TIMEOUT_MS = 180_000; // a local model can be slow on CPU
 
-export async function fetchRagStatus(signal?: AbortSignal): Promise<RagStatus> {
-  return (await api.get<RagStatus>("/rag/status", { signal })).data;
+export async function askDocuments(body: RagBody): Promise<RagResponse> {
+  return (await api.post<RagResponse>("/rag/ask", body, { timeout: LONG_TIMEOUT_MS })).data;
 }
 
-export async function askDocuments(
-  provider: string,
-  indexName: string,
-  question: string,
-  k: number,
-  docId: number | null,
-  useLlm: boolean
-): Promise<RagAnswer> {
-  const response = await api.post<RagAnswer>(
-    "/rag/answer",
-    { provider, index_name: indexName, question, k, doc_id: docId, use_llm: useLlm },
-    { timeout: LONG_TIMEOUT_MS }
-  );
-  return response.data;
+export async function fetchLlmStatus(signal?: AbortSignal): Promise<LlmStatus> {
+  return (await api.get<LlmStatus>("/rag/status", { signal })).data;
 }

@@ -1,82 +1,84 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.routes.documents import search_documents
+from app.api.routes.advanced_search import advanced_search
 from app.database.session import get_db
-from app.schemas.documents import DocSearchRequest
-from app.schemas.rag import RagAnswerResponse, RagRequest, RagSource, RagStatus
-from app.services import llm_service as llm
-from app.services import rag
+from app.schemas.rag import RagRequest, RagResponse, RagSource
 from app.services.experiment_service import log_experiment
+from app.services.llm_service import (
+    LlmError, LlmNotConfigured, describe, generate_answer, is_configured,
+)
+from app.services.rag_core import (
+    SYSTEM_PROMPT, build_user_message, clip, extract_citations, fit_count,
+)
 
 router = APIRouter(prefix="/rag", tags=["RAG"])
 
 
-@router.get("/status", response_model=RagStatus)
-def rag_status():
-    return RagStatus(configured=llm.is_configured(), model=llm.model_name())
+@router.get("/status")
+def status():
+    return describe()
 
 
-@router.post("/answer", response_model=RagAnswerResponse)
-def answer_question(body: RagRequest, db: Session = Depends(get_db)):
-    where = {"doc_id": body.doc_id} if body.doc_id is not None else {}
-    # Reuse Phase 11 search: it embeds the question, searches the index and joins PostgreSQL.
-    found = search_documents(
-        DocSearchRequest(
-            provider=body.provider, index_name=body.index_name, query=body.question,
-            k=body.k, where=where,
-        ),
-        db,
-    )
-    retrieval_ms = round(found.embed_ms + found.search_ms + found.db_ms, 2)
-
-    # Orphans have no document information, so they cannot be cited.
-    candidates = [h for h in found.hits if not h.orphan]
-    passages = rag.select_passages(
-        [(h.document_title or "", h.chunk_index or 0, h.text) for h in candidates]
-    )
-    system, user = rag.build_prompt(body.question, passages)
-    sources = [
-        RagSource(
-            n=p.n, document_id=h.document_id, document_title=h.document_title,
-            chunk_id=h.chunk_id, chunk_index=h.chunk_index, char_start=h.char_start,
-            char_end=h.char_end, score=h.score, text=h.text,
+@router.post("/ask", response_model=RagResponse)
+def ask(body: RagRequest, db: Session = Depends(get_db)):
+    if not is_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="No language model is configured. Set LLM_MODEL (and the URL or key) in backend/.env, then restart the API.",
         )
-        for p, h in zip(passages, candidates)
-    ]
 
-    result = RagAnswerResponse(
-        question=body.question, mode="retrieve_only", cited=[], sources=sources,
-        system_prompt=system, user_prompt=user, retrieval_ms=retrieval_ms,
-    )
-    if not passages:
-        result.note = "No usable chunks were found, so the language model was not called."
-        return result
-    if not body.use_llm:
-        result.note = "Retrieve-only mode: the language model was not called."
-        return result
-    if not llm.is_configured():
-        result.note = "ANTHROPIC_API_KEY is not set, so only retrieval ran."
-        return result
+    search = advanced_search(body, db)  # Phase 13: hybrid, threshold, filter, rerank
+    t = search.timings
+    retrieval_ms = round(t.embed_ms + t.vector_ms + t.keyword_ms + t.db_ms + t.rerank_ms, 2)
+    usable = [h for h in search.hits if not h.orphan]
+    warnings = list(search.warnings)
+
+    if not usable:
+        return RagResponse(
+            question=body.query, answer=None, sources=[], cited=[], invalid_citations=[],
+            no_answer_reason=(
+                "No passage passed your search rules (threshold, filter or keyword match), "
+                "so the language model was not asked. Relax a rule or index more documents."
+            ),
+            retrieved=0, used_in_prompt=0, retrieval_ms=retrieval_ms, llm_ms=0.0, warnings=warnings,
+        )
+
+    count = fit_count([h.text for h in usable], body.max_context_chars)
+    chosen = usable[:count]
+    if count < len(usable):
+        warnings.append(f"{len(usable) - count} retrieved passage(s) did not fit the context limit and were left out.")
+    texts = [clip(h.text, body.max_context_chars) for h in chosen]
+    titles = [h.document_title or "unknown" for h in chosen]
 
     try:
-        generated = llm.generate(system, user)
-    except llm.LLMError as exc:
-        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+        result = generate_answer(SYSTEM_PROMPT, build_user_message(body.query, list(zip(titles, texts))))
+    except LlmNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except LlmError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    result.mode = "answer"
-    result.answer = generated.text
-    result.cited = rag.cited_numbers(generated.text, len(sources))
-    result.model = generated.model
-    result.input_tokens = generated.input_tokens
-    result.output_tokens = generated.output_tokens
-    result.llm_ms = generated.ms
+    cited, invalid = extract_citations(result.text, len(chosen))
+    if invalid:
+        warnings.append(f"The answer cites source number(s) {invalid} that do not exist. Do not trust those claims.")
+    if not cited:
+        warnings.append("The answer has no valid citation. Treat it with caution, or it may be a refusal.")
+
+    sources = [
+        RagSource(n=i, document_id=h.document_id, document_title=titles[i - 1],
+                  chunk_index=h.chunk_index, text=texts[i - 1], cited=i in cited)
+        for i, h in enumerate(chosen, start=1)
+    ]
     log_experiment(
-        db, module="rag", name="Answer question",
-        parameters={"provider": body.provider, "index": body.index_name, "k": body.k,
-                    "doc_id": body.doc_id, "question": body.question},
-        result={"sources": len(sources), "cited": result.cited,
-                "input_tokens": generated.input_tokens, "output_tokens": generated.output_tokens},
-        duration_ms=retrieval_ms + generated.ms,
+        db, module="rag", name="Ask documents",
+        parameters={"provider": body.provider, "index": body.index_name, "question": body.query,
+                    "mode": body.mode, "k": body.k, "threshold": body.score_threshold,
+                    "rerank": body.rerank, "model": result.model},
+        result={"sources": len(chosen), "cited": cited, "invalid": invalid},
+        duration_ms=retrieval_ms + result.ms,
     )
-    return result
+    return RagResponse(
+        question=body.query, answer=result.text, sources=sources, cited=cited,
+        invalid_citations=invalid, retrieved=len(usable), used_in_prompt=len(chosen),
+        llm_model=result.model, retrieval_ms=retrieval_ms, llm_ms=round(result.ms, 2), warnings=warnings,
+    )

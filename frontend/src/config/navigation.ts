@@ -1,2 +1,1 @@
-  { label: "Advanced Search", path: "/advanced-search", icon: SlidersHorizontal, ready: true, phase: 13,
-    description: "Hybrid keyword and vector search, score thresholds, document filters and reranking." },
+Select-String -Path src\config\navigation.ts -Pattern "phase: 1[4-9]"
