@@ -1,1 +1,1 @@
-Select-String -Path src\config\navigation.ts -Pattern "phase: 1[4-9]"
+Select-String -Path src\config\navigation.ts -Pattern "phase: 1[5-9]"

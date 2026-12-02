@@ -1,61 +1,82 @@
-from typing import Annotated, Optional
+import math
+from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
-Phrase = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
-
-
-class EvalSetCreate(BaseModel):
-    name: Name
+from app.schemas.advanced_search import SearchMode
+from app.schemas.databases import RecordText
+from app.schemas.documents import IndexDocumentRequest
 
 
-class EvalSetOut(BaseModel):
-    id: int
-    name: str
-    case_count: int
-    run_count: int
-    created_at: str
+class EvalCase(BaseModel):
+    question: RecordText
+    expected_title: Optional[str] = Field(default=None, max_length=300)
+    expected_contains: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("expected_title", "expected_contains")
+    @classmethod
+    def blank_is_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
 
 
-class EvalCaseCreate(BaseModel):
-    question: Question
-    expected_phrase: Phrase
-
-
-class EvalCaseOut(BaseModel):
-    id: int
-    question: str
-    expected_phrase: str
-
-
-class EvalRunRequest(BaseModel):
-    provider: str = Field(min_length=1, max_length=20)
-    index_name: str = Field(min_length=1, max_length=50)
+class EvalRequest(IndexDocumentRequest):
+    cases: list[EvalCase] = Field(min_length=1, max_length=50)
+    modes: list[SearchMode] = Field(min_length=1, max_length=3)
     k: int = Field(default=5, ge=1, le=20)
+    alpha: float = Field(default=0.5, ge=0.0, le=1.0)
+    score_threshold: Optional[float] = None
+    keyword_language: Literal["english", "simple"] = "english"
+    rerank: bool = False
+
+    @field_validator("score_threshold")
+    @classmethod
+    def finite(cls, value: Optional[float]) -> Optional[float]:
+        if value is not None and not math.isfinite(value):
+            raise ValueError("The score threshold must be a finite number.")
+        return value
+
+    @model_validator(mode="after")
+    def unique_modes(self):
+        if len(set(self.modes)) != len(self.modes):
+            raise ValueError("Each mode can appear only once.")
+        return self
 
 
-class EvalCaseResult(BaseModel):
-    case_id: int
+class CaseModeResult(BaseModel):
+    first_relevant_rank: Optional[int] = None
+    returned: int
+    top_title: Optional[str] = None
+
+
+class CaseResult(BaseModel):
     question: str
-    expected_phrase: str
-    rank: Optional[int] = None
-    top_text: str
-    top_score: Optional[float] = None
+    answerable: bool
+    expected_title: Optional[str] = None
+    expected_contains: Optional[str] = None
+    results: dict[str, CaseModeResult]
 
 
-class EvalRunOut(BaseModel):
-    id: int
-    set_id: int
-    provider: str
-    index_name: str
-    model_id: str
+class ModeSummary(BaseModel):
+    mode: SearchMode
+    answerable: int
+    hits: int
+    hit_rate: Optional[float] = None
+    hit_ci_low: Optional[float] = None
+    hit_ci_high: Optional[float] = None
+    mrr: Optional[float] = None
+    unanswerable: int
+    abstained: int
+    abstain_rate: Optional[float] = None
+    mean_ms: float
+
+
+class EvalResponse(BaseModel):
     k: int
-    case_count: int
-    hit_at_1: float
-    hit_at_k: float
-    mrr: float
-    avg_search_ms: float
-    created_at: str
-    details: list[EvalCaseResult]
+    reranked: bool
+    score_threshold: Optional[float] = None
+    summaries: list[ModeSummary]
+    cases: list[CaseResult]
+    warnings: list[str]

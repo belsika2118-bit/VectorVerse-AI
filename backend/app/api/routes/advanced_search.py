@@ -45,8 +45,9 @@ def _vector_key(hit: SearchHit) -> str:
     return f"c{chunk_id}" if chunk_id is not None else f"o{hit.record_id}"
 
 
-@router.post("/advanced", response_model=AdvancedSearchResponse)
-def advanced_search(body: AdvancedSearchRequest, db: Session = Depends(get_db)):
+def run_advanced_search(
+    body: AdvancedSearchRequest, db: Session, *, log: bool = True
+):
     settings = get_settings()
     need_vector = body.mode in ("vector", "hybrid")
     need_keyword = body.mode in ("keyword", "hybrid")
@@ -202,16 +203,17 @@ def advanced_search(body: AdvancedSearchRequest, db: Session = Depends(get_db)):
     for position, hit in enumerate(final, start=1):
         hit.rank = position
 
-    log_experiment(
-        db, module="advanced_search", name=f"Advanced search ({body.mode})",
-        parameters={"provider": body.provider, "index": body.index_name, "query": body.query,
-                    "mode": body.mode, "k": body.k, "alpha": body.alpha,
-                    "threshold": body.score_threshold, "doc_ids": body.doc_ids,
-                    "rerank": body.rerank, "language": body.keyword_language},
-        result={"hits": len(final), "filter_mode": filter_mode, "engine": keyword_engine},
-        duration_ms=timings.embed_ms + timings.vector_ms + timings.keyword_ms
-        + timings.db_ms + timings.rerank_ms,
-    )
+    if log:
+        log_experiment(
+            db, module="advanced_search", name=f"Advanced search ({body.mode})",
+            parameters={"provider": body.provider, "index": body.index_name, "query": body.query,
+                        "mode": body.mode, "k": body.k, "alpha": body.alpha,
+                        "threshold": body.score_threshold, "doc_ids": body.doc_ids,
+                        "rerank": body.rerank, "language": body.keyword_language},
+            result={"hits": len(final), "filter_mode": filter_mode, "engine": keyword_engine},
+            duration_ms=timings.embed_ms + timings.vector_ms + timings.keyword_ms
+            + timings.db_ms + timings.rerank_ms,
+        )
     return AdvancedSearchResponse(
         query=body.query, mode=body.mode, metric=metric, higher_is_better=higher_is_better,
         approximate=approximate, keyword_engine=keyword_engine, filter_mode=filter_mode,
@@ -221,3 +223,8 @@ def advanced_search(body: AdvancedSearchRequest, db: Session = Depends(get_db)):
         reranker_model=settings.reranker_model if reranked else None, hits=final,
         timings=timings, warnings=warnings,
     )
+
+
+@router.post("/advanced", response_model=AdvancedSearchResponse)
+def advanced_search(body: AdvancedSearchRequest, db: Session = Depends(get_db)):
+    return run_advanced_search(body, db)
