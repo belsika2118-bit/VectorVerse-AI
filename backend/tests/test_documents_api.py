@@ -1,3 +1,64 @@
+import re
+import zlib
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+DB = "/api/databases/faiss/indexes"
+
+DOC = (
+    "Cats are small carnivorous mammals often kept as pets.\n\n"
+    "Kittens sleep a lot and play with string.\n\n"
+    "The stock market fell sharply today as interest rates rose.\n\n"
+    "Investors worry about inflation and central bank policy."
+)
+
+
+class FakeModel:
+    """Bag-of-words vectors: texts that share words are close. No model download."""
+
+    max_seq_length = 128
+
+    def encode(self, texts, **kwargs):
+        out = np.full((len(texts), 64), 0.01)
+        for row, text in zip(out, texts):
+            for word in re.findall(r"[a-z]+", text.lower()):
+                row[zlib.crc32(word.encode()) % 64] += 1.0
+        return out
+
+    def tokenizer(self, texts, **kwargs):
+        return {"input_ids": [[0, 1, 2] for _ in texts]}
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch, sqlite_db):
+    monkeypatch.setattr("app.services.embedding_service.get_model", lambda model_id: FakeModel())
+    monkeypatch.setattr("app.api.routes.documents.log_experiment", lambda *a, **k: None)
+    monkeypatch.setattr("app.api.routes.databases.log_experiment", lambda *a, **k: None)
+
+
+def upload(name="pets.txt", content=DOC, expect=201, **form):
+    data = {"chunk_strategy": "paragraph", "chunk_size": "120", "chunk_overlap": "20", **form}
+    response = client.post(
+        "/api/documents",
+        files={"file": (name, content.encode(), "text/plain")},
+        data=data,
+    )
+    assert response.status_code == expect, response.text
+    return response.json()
+
+
+def make_index(name="docs"):
+    response = client.post(
+        DB, json={"name": name, "metric": "cosine", "index_type": "flat"}
+    )
+    assert response.status_code == 201, response.text
+
+
 def test_targets_list_only_indexes_that_hold_chunks():
     assert client.get("/api/documents/targets").json() == []
     make_index()

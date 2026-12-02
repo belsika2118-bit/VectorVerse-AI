@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     postgres_db: str = "vectorverse_db"
 
     embedding_default_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    # Must be one of the models in reranker_service.RERANKER_CATALOG.
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     storage_dir: str = "storage"
 
     qdrant_url: str = ""

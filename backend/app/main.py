@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
+    advanced_search,
     databases,
     documents,
     embeddings,
@@ -39,6 +40,7 @@ app.include_router(databases.router, prefix="/api")
 app.include_router(indexing.router, prefix="/api")
 app.include_router(documents.router, prefix="/api")
 app.include_router(rag.router, prefix="/api")
+app.include_router(advanced_search.router, prefix="/api")
 
 
 @app.get("/", include_in_schema=False)
