@@ -1,1 +1,1 @@
-app.include_router(experiment_history.router, prefix="/api")
+app.include_router(report.router, prefix="/api")

@@ -1,2 +1,2 @@
-  { label: "Experiment History", path: "/history", icon: History, ready: true, phase: 17,
-    description: "Browse, compare and chart every logged run." },
+  { label: "Report Export", path: "/report", icon: FileText, ready: true, phase: 18,
+    description: "Export selected runs as a Markdown report with caveats." },
