@@ -1,1 +1,2 @@
-Select-String -Path src\config\navigation.ts -Pattern "phase: 1[5-9]"
+  { label: "Experiment History", path: "/history", icon: History, ready: true, phase: 17,
+    description: "Browse, compare and chart every logged run." },
