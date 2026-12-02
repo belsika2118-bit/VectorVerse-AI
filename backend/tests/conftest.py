@@ -42,12 +42,21 @@ def sqlite_db():
     from app.database.session import get_db
     from app.main import app
     from app.models.document import Chunk, ChunkEmbedding, Document
+    from app.models.experiment import Experiment
+    from app.models.user import User
 
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
     Base.metadata.create_all(
-        engine, tables=[Document.__table__, Chunk.__table__, ChunkEmbedding.__table__]
+        engine,
+        tables=[
+            User.__table__,
+            Experiment.__table__,
+            Document.__table__,
+            Chunk.__table__,
+            ChunkEmbedding.__table__,
+        ],
     )
     Session = sessionmaker(bind=engine, autoflush=False)
 
