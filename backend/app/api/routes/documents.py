@@ -449,4 +449,4 @@ def search_documents(body: DocSearchRequest, db: Session = Depends(get_db)):
         query=body.query, metric=result.metric, higher_is_better=result.higher_is_better,
         approximate=result.approximate, hits=hits, embed_ms=round(batch.encode_ms, 2),
         search_ms=result.latency_ms, db_ms=round(db_ms, 2),
-    )   
+    )
